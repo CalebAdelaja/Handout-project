@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Handouts - Lecturer</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            
+            <input type="checkbox" id="menu">
+        <label for="menu">
+            <span class="menu-icon"></span>
+        </label>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="upload.html">Upload Handout</a></li>
+                <li><a href="handouts.html">My Handouts</a></li>
+                <li><a href="sales.html">Sales Report</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 30px 0;">
+            <h1>My Handouts</h1>
+            <a href="upload.html" class="btn btn-primary">Upload New Handout</a>
+        </div>
+
+        <div id="handoutsContainer">
+            <div class="spinner"></div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        checkAuth('lecturer').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadHandouts();
+        });
+
+        async function loadHandouts() {
+            try {
+                const result = await apiCall('lecturer/handouts.php');
+                // Handle both {success: true, data: [...]} and direct array
+                const handouts = result.data || result || [];
+                displayHandouts(handouts);
+            } catch (error) {
+                console.error('Error loading handouts:', error);
+                document.getElementById('handoutsContainer').innerHTML = 
+                    '<p class="alert alert-error">Error loading handouts. Please try again.</p>';
+            }
+        }
+
+        function displayHandouts(handouts) {
+            const container = document.getElementById('handoutsContainer');
+            
+            // Ensure handouts is an array
+            if (!Array.isArray(handouts)) {
+                handouts = [];
+            }
+            
+            if (handouts.length === 0) {
+                container.innerHTML = '<p class="alert alert-info">You haven\'t uploaded any handouts yet.</p>';
+                return;
+            }
+
+            container.innerHTML = handouts.map(handout => `
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div style="flex: 1;">
+                            <h3>${handout.title}</h3>
+                            <p><strong>Course Code:</strong> ${handout.courseCode}</p>
+                            <p><strong>Department:</strong> ${handout.department}</p>
+                            <p><strong>Price:</strong> <span class="price">${formatCurrency(handout.price)}</span></p>
+                            ${handout.deadline ? `<p><strong>Deadline:</strong> ${formatDate(handout.deadline)}</p>` : '<p><strong>Deadline:</strong> No deadline</p>'}
+                            <p><strong>Sales:</strong> ${handout.salesCount || 0} purchases</p>
+                            <p><strong>Total Revenue:</strong> <span class="price">${formatCurrency(handout.totalRevenue || 0)}</span></p>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <button onclick="editHandout('${handout.id}')" class="btn btn-secondary">Edit</button>
+                            <a href="sales.html?handoutId=${handout.id}" class="btn btn-primary">View Sales</a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editHandout(id) {
+            // Redirect to edit page or show edit modal
+            window.location.href = `edit-handout.html?id=${id}`;
+        }
+    </script>
+</body>
+</html>
+

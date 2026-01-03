@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Purchases - Student</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+
+            <input type="checkbox" id="menu">
+            <label for="menu">
+                <span class="menu-icon"></span>
+            </label>
+
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="browse.html">Browse Handouts</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">My Purchases</h1>
+
+        <div id="purchasesContainer">
+            <div class="spinner"></div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        checkAuth('student').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadPurchases();
+        });
+
+        async function loadPurchases() {
+            try {
+                const purchases = await apiCall('student/purchases.php');
+                displayPurchases(purchases);
+            } catch (error) {
+                console.error('Error loading purchases:', error);
+                document.getElementById('purchasesContainer').innerHTML = 
+                    '<p class="alert alert-error">Error loading purchases. Please try again.</p>';
+            }
+        }
+
+        function displayPurchases(purchases) {
+            const container = document.getElementById('purchasesContainer');
+            
+            if (purchases.length === 0) {
+                container.innerHTML = '<p class="alert alert-info">You haven\'t purchased any handouts yet.</p>';
+                return;
+            }
+
+            container.innerHTML = purchases.map(purchase => `
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <h3>${purchase.handoutTitle}</h3>
+                            <p><strong>Course Code:</strong> ${purchase.courseCode}</p>
+                            <p><strong>Lecturer:</strong> ${purchase.lecturerName}</p>
+                            <p><strong>Purchased:</strong> ${formatDate(purchase.purchaseDate)}</p>
+                            <p><strong>Amount Paid:</strong> <span class="price">${formatCurrency(purchase.amount)}</span></p>
+                        </div>
+                        <a href="download.html?id=${purchase.handoutId}" class="btn btn-success">Download</a>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
+

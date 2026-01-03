@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Handout Management System</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="users.html">Manage Users</a></li>
+                <li><a href="approvals.html">Pending Approvals</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">Admin Dashboard</h1>
+
+        <div class="grid">
+            <div class="card">
+                <div class="card-header">Total Students</div>
+                <p id="studentCount" style="font-size: 2rem; font-weight: bold; color: #667eea;">Loading...</p>
+            </div>
+            <div class="card">
+                <div class="card-header">Total Lecturers</div>
+                <p id="lecturerCount" style="font-size: 2rem; font-weight: bold; color: #28a745;">Loading...</p>
+            </div>
+            <div class="card">
+                <div class="card-header">Pending Approvals</div>
+                <p id="pendingCount" style="font-size: 2rem; font-weight: bold; color: #ffc107;">Loading...</p>
+            </div>
+            <div class="card">
+                <div class="card-header">Total Handouts</div>
+                <p id="handoutCount" style="font-size: 2rem; font-weight: bold; color: #17a2b8;">Loading...</p>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 30px;">
+            <div class="card-header">Recent Activity</div>
+            <div id="recentActivity">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        checkAuth('admin').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            try {
+                const stats = await apiCall('admin/stats.php');
+                document.getElementById('studentCount').textContent = stats.totalStudents || 0;
+                document.getElementById('lecturerCount').textContent = stats.totalLecturers || 0;
+                document.getElementById('pendingCount').textContent = stats.pendingApprovals || 0;
+                document.getElementById('handoutCount').textContent = stats.totalHandouts || 0;
+
+                const activity = await apiCall('admin/activity.php');
+                displayRecentActivity(activity.slice(0, 10));
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        function displayRecentActivity(activities) {
+            const container = document.getElementById('recentActivity');
+            if (activities.length === 0) {
+                container.innerHTML = '<p>No recent activity</p>';
+                return;
+            }
+
+            container.innerHTML = activities.map(activity => `
+                <div style="padding: 15px; border-bottom: 1px solid #eee;">
+                    <p><strong>${activity.type}</strong> - ${activity.description}</p>
+                    <p style="font-size: 0.9rem; color: #666;">${formatDate(activity.date)}</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
+

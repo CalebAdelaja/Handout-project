@@ -1,0 +1,30 @@
+{
+  "name": "handout-management-system",
+  "version": "1.0.0",
+  "description": "Handout Management System - Test scripts",
+  "scripts": {
+    "test:html": "node test/validate-html.js",
+    "test:structure": "node test/validate-structure.js",
+    "test:api": "node test/validate-api-endpoints.js",
+    "test:deps": "node test/check-dependencies.js",
+    "test:all": "node test/validate-html.js && node test/validate-structure.js && node test/validate-api-endpoints.js && node test/check-dependencies.js",
+    "test:mock": "node test/mock-api-server.js",
+    "test": "npm run test:all"
+  },
+  "keywords": [
+    "handout",
+    "management",
+    "testing"
+  ],
+  "author": "",
+  "license": "MIT"
+}
+
+
+
+
+
+
+
+
+

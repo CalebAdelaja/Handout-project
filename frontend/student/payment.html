@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - Handout Management System</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="browse.html">Browse Handouts</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="card" style="max-width: 600px; margin: 50px auto;">
+            <div class="card-header">Complete Payment</div>
+            
+            <div id="paymentInfo">
+                <div class="spinner"></div>
+            </div>
+
+            <form id="paymentForm" style="display: none;">
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <select id="paymentMethod" required>
+                        <option value="">Select payment method</option>
+                        <option value="card">Credit/Debit Card</option>
+                        <option value="bank">Bank Transfer</option>
+                        <option value="wallet">Mobile Wallet</option>
+                    </select>
+                </div>
+
+                <div id="cardDetails" style="display: none;">
+                    <div class="form-group">
+                        <label>Card Number</label>
+                        <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19">
+                    </div>
+                    <div class="form-group">
+                        <label>Card Holder Name</label>
+                        <input type="text" id="cardName" placeholder="John Doe">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="form-group">
+                            <label>Expiry Date</label>
+                            <input type="text" id="expiryDate" placeholder="MM/YY" maxlength="5">
+                        </div>
+                        <div class="form-group">
+                            <label>CVV</label>
+                            <input type="text" id="cvv" placeholder="123" maxlength="3">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Pay Now</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let handoutId = new URLSearchParams(window.location.search).get('handoutId');
+        let handoutData = null;
+
+        checkAuth('student').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadPaymentInfo();
+        });
+
+        async function loadPaymentInfo() {
+            try {
+                handoutData = await apiCall(`handouts/get.php?id=${handoutId}`);
+                document.getElementById('paymentInfo').innerHTML = `
+                    <h3>${handoutData.title}</h3>
+                    <p><strong>Course Code:</strong> ${handoutData.courseCode}</p>
+                    <p><strong>Lecturer:</strong> ${handoutData.lecturerName}</p>
+                    <p><strong>Amount:</strong> <span class="price">${formatCurrency(handoutData.price)}</span></p>
+                `;
+                document.getElementById('paymentForm').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading payment info:', error);
+                document.getElementById('paymentInfo').innerHTML = 
+                    '<p class="alert alert-error">Error loading payment information.</p>';
+            }
+        }
+
+        document.getElementById('paymentMethod').addEventListener('change', (e) => {
+            if (e.target.value === 'card') {
+                document.getElementById('cardDetails').style.display = 'block';
+            } else {
+                document.getElementById('cardDetails').style.display = 'none';
+            }
+        });
+
+        document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const paymentData = {
+                handoutId: handoutId,
+                amount: handoutData.price,
+                paymentMethod: paymentMethod
+            };
+
+            if (paymentMethod === 'card') {
+                paymentData.cardNumber = document.getElementById('cardNumber').value;
+                paymentData.cardName = document.getElementById('cardName').value;
+                paymentData.expiryDate = document.getElementById('expiryDate').value;
+                paymentData.cvv = document.getElementById('cvv').value;
+            }
+
+            try {
+                showLoading('paymentInfo');
+                const result = await apiCall('payment/process.php', 'POST', paymentData);
+
+                if (result.success) {
+                    showAlert('Payment successful! Redirecting...', 'success');
+                    setTimeout(() => {
+                        window.location.href = `download.html?id=${handoutId}`;
+                    }, 2000);
+                } else {
+                    showAlert(result.message || 'Payment failed. Please try again.', 'error');
+                }
+            } catch (error) {
+                showAlert('An error occurred during payment. Please try again.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
+

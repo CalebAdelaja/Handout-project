@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browse Handouts - Student</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <input type="checkbox" id="menu">
+            <label for="menu">
+                <span class="menu-icon"></span>
+            </label>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="browse.html">Browse Handouts</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">Browse Handouts</h1>
+
+        <div class="form-group" style="max-width: 400px; margin-bottom: 30px;">
+            <input type="text" id="searchInput" placeholder="Search by course code, title, or lecturer name...">
+        </div>
+
+        <div class="form-group" style="max-width: 200px;">
+            <select id="filterSelect">
+                <option value="all">All Courses</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+                <option value="deadline">Deadline: Soonest</option>
+            </select>
+        </div>
+
+        <div id="handoutsContainer" class="grid">
+            <div class="spinner"></div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let allHandouts = [];
+
+        checkAuth('student').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadHandouts();
+        });
+
+        async function loadHandouts() {
+            try {
+                const result = await apiCall('handouts/list.php');
+                allHandouts = result.data || result || [];
+                
+                // Ensure it's an array
+                if (!Array.isArray(allHandouts)) {
+                    allHandouts = [];
+                }
+                
+                displayHandouts(allHandouts);
+            } catch (error) {
+                console.error('Error loading handouts:', error);
+                document.getElementById('handoutsContainer').innerHTML = 
+                    '<p class="alert alert-error">Error loading handouts. Please try again.</p>';
+            }
+        }
+
+        function displayHandouts(handouts) {
+            const container = document.getElementById('handoutsContainer');
+            
+            // Ensure handouts is an array
+            if (!Array.isArray(handouts)) {
+                handouts = [];
+            }
+            
+            if (handouts.length === 0) {
+                container.innerHTML = '<p class="alert alert-info">No handouts available</p>';
+                return;
+            }
+
+            container.innerHTML = handouts.map(handout => `
+                <div class="card">
+                    <div class="card-header">${handout.title}</div>
+                    <p><strong>Course Code:</strong> ${handout.courseCode}</p>
+                    <p><strong>Lecturer:</strong> ${handout.lecturerName}</p>
+                    <p><strong>Price:</strong> <span class="price">${formatCurrency(handout.price)}</span></p>
+                    ${handout.deadline ? `<p><strong>Deadline:</strong> ${formatDate(handout.deadline)}</p>` : ''}
+                    <a href="preview.html?id=${handout.id}" class="btn btn-primary" style="width: 100%; margin-top: 15px;">View Details</a>
+                </div>
+            `).join('');
+        }
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filtered = allHandouts.filter(handout => 
+                handout.title.toLowerCase().includes(searchTerm) ||
+                handout.courseCode.toLowerCase().includes(searchTerm) ||
+                handout.lecturerName.toLowerCase().includes(searchTerm)
+            );
+            displayHandouts(filtered);
+        });
+
+        // Filter functionality
+        document.getElementById('filterSelect').addEventListener('change', (e) => {
+            const filter = e.target.value;
+            let filtered = [...allHandouts];
+
+            switch(filter) {
+                case 'price-low':
+                    filtered.sort((a, b) => a.price - b.price);
+                    break;
+                case 'price-high':
+                    filtered.sort((a, b) => b.price - a.price);
+                    break;
+                case 'deadline':
+                    filtered = filtered.filter(h => h.deadline)
+                        .sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+                    break;
+            }
+
+            displayHandouts(filtered);
+        });
+    </script>
+</body>
+</html>
+

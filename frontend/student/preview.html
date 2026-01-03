@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handout Preview - Student</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="browse.html">Browse Handouts</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div id="handoutDetails" class="card">
+            <div class="spinner"></div>
+        </div>
+
+        <div id="purchaseSection" style="display: none;">
+            <div class="card">
+                <div class="card-header">Purchase Handout</div>
+                <div id="purchaseInfo"></div>
+                <button id="purchaseBtn" class="btn btn-primary" style="width: 100%; margin-top: 20px;">Purchase Now</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let handoutId = new URLSearchParams(window.location.search).get('id');
+        let handoutData = null;
+
+        checkAuth('student').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadHandoutDetails();
+        });
+
+        async function loadHandoutDetails() {
+            if (!handoutId) {
+                document.getElementById('handoutDetails').innerHTML = 
+                    '<p class="alert alert-error">No handout ID provided.</p>';
+                return;
+            }
+
+            try {
+                const result = await apiCall(`handouts/get.php?id=${handoutId}`);
+                handoutData = result.data || result || {};
+
+                if (!handoutData.id) {
+                    document.getElementById('handoutDetails').innerHTML = 
+                        '<p class="alert alert-error">Handout not found.</p>';
+                    return;
+                }
+
+                displayHandoutDetails(handoutData);
+
+                // Check if already purchased
+                const purchasesResult = await apiCall('student/purchases.php');
+                const purchases = purchasesResult.data || purchasesResult || [];
+                const isPurchased = Array.isArray(purchases) && purchases.some(p => p.handoutId === handoutId);
+
+                if (isPurchased) {
+                    document.getElementById('purchaseSection').innerHTML = `
+                        <div class="card">
+                            <div class="card-header">Download Handout</div>
+                            <p>You have already purchased this handout.</p>
+                            <a href="download.html?id=${handoutId}" class="btn btn-success" style="width: 100%; margin-top: 20px;">Download</a>
+                        </div>
+                    `;
+                    document.getElementById('purchaseSection').style.display = 'block';
+                } else {
+                    document.getElementById('purchaseSection').style.display = 'block';
+                    document.getElementById('purchaseInfo').innerHTML = `
+                        <p><strong>Price:</strong> <span class="price">${formatCurrency(handoutData.price || 0)}</span></p>
+                        ${handoutData.deadline ? `<p><strong>Deadline:</strong> ${formatDate(handoutData.deadline)}</p>` : ''}
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading handout:', error);
+                document.getElementById('handoutDetails').innerHTML = 
+                    '<p class="alert alert-error">Error loading handout details.</p>';
+            }
+        }
+
+        function displayHandoutDetails(handout) {
+            document.getElementById('handoutDetails').innerHTML = `
+                <h2>${handout.title}</h2>
+                <p><strong>Course Code:</strong> ${handout.courseCode}</p>
+                <p><strong>Lecturer:</strong> ${handout.lecturerName}</p>
+                <p><strong>Department:</strong> ${handout.department}</p>
+                <p><strong>Description:</strong> ${handout.description || 'No description available'}</p>
+                <p><strong>File Type:</strong> ${handout.fileType}</p>
+                <p><strong>File Size:</strong> ${handout.fileSize || 'N/A'}</p>
+                ${handout.deadline ? `<p><strong>Deadline:</strong> <span id="countdown"></span></p>` : ''}
+            `;
+
+            if (handout.deadline) {
+                startCountdown(handout.deadline, 'countdown');
+            }
+        }
+
+        document.getElementById('purchaseBtn')?.addEventListener('click', async () => {
+            try {
+                // Redirect to payment page
+                window.location.href = `payment.html?handoutId=${handoutId}`;
+            } catch (error) {
+                showAlert('Error initiating purchase. Please try again.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
+

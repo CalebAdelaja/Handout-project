@@ -1,0 +1,73 @@
+================================================================================
+  ❌ ERROR: 'node' is not recognized
+================================================================================
+
+SOLUTION: You need to install Node.js first!
+
+================================================================================
+STEP 1: Download Node.js
+================================================================================
+
+1. Open your web browser
+2. Go to: https://nodejs.org
+3. Click the GREEN "LTS" button (left side)
+4. Wait for download to finish
+
+================================================================================
+STEP 2: Install Node.js
+================================================================================
+
+1. Go to your Downloads folder
+2. Find file: node-v20.x.x-x64.msi
+3. Double-click it
+4. Click "Next" → "Next" → "I accept" → "Install"
+5. Wait for installation
+6. Click "Finish"
+
+================================================================================
+STEP 3: Restart Terminal
+================================================================================
+
+1. CLOSE your current terminal window
+2. Open a NEW terminal:
+   - Press Win+R
+   - Type: cmd
+   - Press Enter
+
+================================================================================
+STEP 4: Test Installation
+================================================================================
+
+In the NEW terminal, type:
+
+  node --version
+
+Press Enter.
+
+You should see: v20.x.x (or similar)
+
+If you see a version number, ✅ IT WORKED!
+
+================================================================================
+STEP 5: Run Your Server
+================================================================================
+
+Now type:
+
+  cd "C:\Users\User\Desktop\Handout Project"
+
+Press Enter, then:
+
+  node test/mock-api-server.js
+
+Press Enter.
+
+================================================================================
+  That's it! Node.js is now installed!
+================================================================================
+
+
+
+
+
+

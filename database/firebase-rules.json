@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "$uid === auth.uid || root.child('users').child(auth.uid).child('user_type').val() === 'admin'",
+        ".write": "$uid === auth.uid || root.child('users').child(auth.uid).child('user_type').val() === 'admin'"
+      }
+    },
+    "handouts": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('user_type').val() === 'lecturer' || root.child('users').child(auth.uid).child('user_type').val() === 'admin'"
+    },
+    "purchases": {
+      "$purchaseId": {
+        ".read": "auth != null && (root.child('purchases').child($purchaseId).child('student_id').val() === auth.uid || root.child('users').child(auth.uid).child('user_type').val() === 'lecturer' || root.child('users').child(auth.uid).child('user_type').val() === 'admin')",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('user_type').val() === 'admin'"
+      }
+    }
+  }
+}
+

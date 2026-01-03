@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecturer Dashboard - Handout Management System</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+
+            <input type="checkbox" id="menu">
+        <label for="menu">
+           <span class="menu-icon"></span>
+        </label>
+        
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="upload.html">Upload Handout</a></li>
+                <li><a href="handouts.html">My Handouts</a></li>
+                <li><a href="sales.html">Sales Report</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">Lecturer Dashboard</h1>
+
+        <div class="grid">
+            <div class="card">
+                <div class="card-header">Total Handouts</div>
+                <p id="handoutCount" style="font-size: 2rem; font-weight: bold; color: #667eea;">Loading...</p>
+            </div>
+            <div class="card">
+                <div class="card-header">Total Sales</div>
+                <p id="totalSales" style="font-size: 2rem; font-weight: bold; color: #28a745;">Loading...</p>
+            </div>
+            <div class="card">
+                <div class="card-header">Total Students</div>
+                <p id="studentCount" style="font-size: 2rem; font-weight: bold; color: #17a2b8;">Loading...</p>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 30px;">
+            <div class="card-header">Recent Sales</div>
+            <div id="recentSales">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        checkAuth('lecturer').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            try {
+                const statsResult = await apiCall('lecturer/stats.php');
+                const stats = statsResult.data || statsResult || {};
+                document.getElementById('handoutCount').textContent = stats.totalHandouts || 0;
+                document.getElementById('totalSales').textContent = formatCurrency(stats.totalSales || 0);
+                document.getElementById('studentCount').textContent = stats.totalStudents || 0;
+
+                const salesResult = await apiCall('lecturer/recent-sales.php');
+                const sales = salesResult.data || salesResult || [];
+                displayRecentSales(Array.isArray(sales) ? sales.slice(0, 10) : []);
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                // Set default values on error
+                document.getElementById('handoutCount').textContent = '0';
+                document.getElementById('totalSales').textContent = formatCurrency(0);
+                document.getElementById('studentCount').textContent = '0';
+            }
+        }
+
+        function displayRecentSales(sales) {
+            const container = document.getElementById('recentSales');
+            if (!Array.isArray(sales) || sales.length === 0) {
+                container.innerHTML = '<p>No sales yet</p>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Handout</th>
+                            <th>Student (Matric)</th>
+                            <th>Amount</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sales.map(sale => `
+                            <tr>
+                                <td>${sale.handoutTitle}</td>
+                                <td>${sale.studentMatric}</td>
+                                <td>${formatCurrency(sale.amount)}</td>
+                                <td>${formatDate(sale.purchaseDate)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+    </script>
+</body>
+</html>
+

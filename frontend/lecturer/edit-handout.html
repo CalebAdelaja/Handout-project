@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Handout - Lecturer</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="upload.html">Upload Handout</a></li>
+                <li><a href="handouts.html">My Handouts</a></li>
+                <li><a href="sales.html">Sales Report</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">Edit Handout</h1>
+
+        <div class="card" style="max-width: 800px; margin: 0 auto;">
+            <div id="handoutDetails">
+                <div class="spinner"></div>
+            </div>
+
+            <form id="editForm" style="display: none;">
+                <div class="form-group">
+                    <label for="title">Handout Title *</label>
+                    <input type="text" id="title" name="title" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="courseCode">Course Code *</label>
+                    <input type="text" id="courseCode" name="courseCode" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department *</label>
+                    <input type="text" id="department" name="department" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Price (NGN) *</label>
+                    <input type="number" id="price" name="price" min="0" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="deadline">Deadline (Optional)</label>
+                    <input type="datetime-local" id="deadline" name="deadline">
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Update Handout</button>
+                    <a href="handouts.html" class="btn btn-secondary" style="flex: 1; text-align: center; line-height: 40px;">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let handoutId = new URLSearchParams(window.location.search).get('id');
+
+        checkAuth('lecturer').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadHandoutDetails();
+        });
+
+        async function loadHandoutDetails() {
+            if (!handoutId) {
+                document.getElementById('handoutDetails').innerHTML = 
+                    '<p class="alert alert-error">No handout ID provided.</p>';
+                return;
+            }
+
+            try {
+                // Get handout details
+                const result = await apiCall(`handouts/get.php?id=${handoutId}`);
+                const handout = result.data || result || {};
+
+                if (!handout.id) {
+                    document.getElementById('handoutDetails').innerHTML = 
+                        '<p class="alert alert-error">Handout not found.</p>';
+                    return;
+                }
+
+                // Fill form with existing data
+                document.getElementById('title').value = handout.title || '';
+                document.getElementById('courseCode').value = handout.courseCode || '';
+                document.getElementById('department').value = handout.department || '';
+                document.getElementById('description').value = handout.description || '';
+                document.getElementById('price').value = handout.price || '';
+                
+                if (handout.deadline) {
+                    // Convert deadline to datetime-local format
+                    const deadline = new Date(handout.deadline);
+                    const localDateTime = new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60000)
+                        .toISOString()
+                        .slice(0, 16);
+                    document.getElementById('deadline').value = localDateTime;
+                }
+
+                // Show form
+                document.getElementById('handoutDetails').innerHTML = 
+                    '<h2>Edit: ' + handout.title + '</h2>';
+                document.getElementById('editForm').style.display = 'block';
+
+            } catch (error) {
+                console.error('Error loading handout:', error);
+                document.getElementById('handoutDetails').innerHTML = 
+                    '<p class="alert alert-error">Error loading handout details. Please try again.</p>';
+            }
+        }
+
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = {
+                id: handoutId,
+                title: document.getElementById('title').value,
+                courseCode: document.getElementById('courseCode').value,
+                department: document.getElementById('department').value,
+                description: document.getElementById('description').value,
+                price: document.getElementById('price').value,
+                deadline: document.getElementById('deadline').value || null
+            };
+
+            try {
+                showLoading('editForm');
+                
+                // For now, just simulate update (mock server)
+                // In production, call: apiCall('lecturer/update-handout.php', 'POST', formData)
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                showAlert('Handout updated successfully!', 'success');
+                setTimeout(() => {
+                    window.location.href = 'handouts.html';
+                }, 1500);
+            } catch (error) {
+                showAlert('Error updating handout. Please try again.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Handout - Lecturer</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="upload.html">Upload Handout</a></li>
+                <li><a href="handouts.html">My Handouts</a></li>
+                <li><a href="sales.html">Sales Report</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">Upload Handout</h1>
+
+        <div class="card" style="max-width: 800px; margin: 0 auto;">
+            <form id="uploadForm">
+                <div class="form-group">
+                    <label for="title">Handout Title *</label>
+                    <input type="text" id="title" name="title" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="courseCode">Course Code *</label>
+                    <input type="text" id="courseCode" name="courseCode" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department *</label>
+                    <input type="text" id="department" name="department" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Price (NGN) *</label>
+                    <input type="number" id="price" name="price" min="0" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="deadline">Deadline (Optional)</label>
+                    <input type="datetime-local" id="deadline" name="deadline">
+                </div>
+
+                <div class="form-group">
+                    <label for="file">Handout File (PDF, DOC, DOCX) *</label>
+                    <div class="file-upload-area" id="fileUploadArea">
+                        <p>Click to select file or drag and drop</p>
+                        <p style="font-size: 0.9rem; color: #666;">Accepted formats: PDF, DOC, DOCX</p>
+                        <input type="file" id="file" name="file" accept=".pdf,.doc,.docx" required style="display: none;">
+                    </div>
+                    <div id="fileName" style="margin-top: 10px;"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Upload Handout</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        checkAuth('lecturer').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+        });
+
+        const fileInput = document.getElementById('file');
+        const fileUploadArea = document.getElementById('fileUploadArea');
+        const fileName = document.getElementById('fileName');
+
+        fileUploadArea.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                fileName.innerHTML = `<span class="badge badge-info">Selected: ${e.target.files[0].name}</span>`;
+            }
+        });
+
+        fileUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.add('dragover');
+        });
+
+        fileUploadArea.addEventListener('dragleave', () => {
+            fileUploadArea.classList.remove('dragover');
+        });
+
+        fileUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                fileName.innerHTML = `<span class="badge badge-info">Selected: ${e.dataTransfer.files[0].name}</span>`;
+            }
+        });
+
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData();
+            formData.append('title', document.getElementById('title').value);
+            formData.append('courseCode', document.getElementById('courseCode').value);
+            formData.append('department', document.getElementById('department').value);
+            formData.append('description', document.getElementById('description').value);
+            formData.append('price', document.getElementById('price').value);
+            formData.append('deadline', document.getElementById('deadline').value);
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                showLoading('uploadForm');
+                const response = await fetch('/backend/php/api/lecturer/upload.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('Handout uploaded successfully!', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'handouts.html';
+                    }, 2000);
+                } else {
+                    showAlert(result.message || 'Upload failed. Please try again.', 'error');
+                }
+            } catch (error) {
+                showAlert('An error occurred. Please try again.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
+

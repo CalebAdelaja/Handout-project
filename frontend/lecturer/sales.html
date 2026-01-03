@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Report - Lecturer</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <input type="checkbox" id="menu">
+        <label for="menu">
+           <span class="menu-icon"></span>
+        </label>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="upload.html">Upload Handout</a></li>
+                <li><a href="handouts.html">My Handouts</a></li>
+                <li><a href="sales.html">Sales Report</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">Sales Report</h1>
+
+        <div class="card" style="margin-bottom: 30px;">
+            <div class="form-group">
+                <label>Filter by Handout</label>
+                <select id="handoutFilter">
+                    <option value="all">All Handouts</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));">
+            <div class="card">
+                <div class="card-header">Total Sales</div>
+                <p id="totalSales" style="font-size: 2rem; font-weight: bold; color: #28a745;">Loading...</p>
+            </div>
+            <div class="card">
+                <div class="card-header">Total Purchases</div>
+                <p id="totalPurchases" style="font-size: 2rem; font-weight: bold; color: #667eea;">Loading...</p>
+            </div>
+            <div class="card">
+                <div class="card-header">Total Students</div>
+                <p id="totalStudents" style="font-size: 2rem; font-weight: bold; color: #17a2b8;">Loading...</p>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 30px;">
+            <div class="card-header">Purchase List</div>
+            <div id="salesList">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let handoutId = new URLSearchParams(window.location.search).get('handoutId');
+
+        checkAuth('lecturer').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadSalesData();
+        });
+
+        async function loadSalesData() {
+            try {
+                const endpoint = handoutId ? `lecturer/sales.php?handoutId=${handoutId}` : 'lecturer/sales.php';
+                const salesData = await apiCall(endpoint);
+
+                document.getElementById('totalSales').textContent = formatCurrency(salesData.totalSales || 0);
+                document.getElementById('totalPurchases').textContent = salesData.totalPurchases || 0;
+                document.getElementById('totalStudents').textContent = salesData.uniqueStudents || 0;
+
+                // Load handouts for filter
+                const handouts = await apiCall('lecturer/handouts.php');
+                const filterSelect = document.getElementById('handoutFilter');
+                handouts.forEach(handout => {
+                    const option = document.createElement('option');
+                    option.value = handout.id;
+                    option.textContent = handout.title;
+                    if (handoutId === handout.id) option.selected = true;
+                    filterSelect.appendChild(option);
+                });
+
+                displaySalesList(salesData.purchases || []);
+            } catch (error) {
+                console.error('Error loading sales data:', error);
+            }
+        }
+
+        function displaySalesList(purchases) {
+            const container = document.getElementById('salesList');
+            
+            if (purchases.length === 0) {
+                container.innerHTML = '<p>No sales yet</p>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Handout</th>
+                            <th>Student Name</th>
+                            <th>Matric Number</th>
+                            <th>Amount</th>
+                            <th>Purchase Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${purchases.map(purchase => `
+                            <tr>
+                                <td>${purchase.handoutTitle}</td>
+                                <td>${purchase.studentName}</td>
+                                <td>${purchase.studentMatric}</td>
+                                <td>${formatCurrency(purchase.amount)}</td>
+                                <td>${formatDate(purchase.purchaseDate)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        document.getElementById('handoutFilter').addEventListener('change', (e) => {
+            if (e.target.value === 'all') {
+                window.location.href = 'sales.html';
+            } else {
+                window.location.href = `sales.html?handoutId=${e.target.value}`;
+            }
+        });
+    </script>
+</body>
+</html>
+

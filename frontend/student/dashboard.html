@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Handout Management System</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+
+            <input type="checkbox" id="menu">
+        <label for="menu">
+           <span class="menu-icon"></span>
+        </label>
+        
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="browse.html">Browse Handouts</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 style="margin: 30px 0;">Student Dashboard</h1>
+
+        <div class="grid">
+            <div class="card">
+                <div class="card-header">My Purchases</div>
+                <p id="purchaseCount">Loading...</p>
+                <a href="purchases.html" class="btn btn-primary">View All</a>
+            </div>
+            <div class="card">
+                <div class="card-header">Available Handouts</div>
+                <p id="handoutCount">Loading...</p>
+                <a href="browse.html" class="btn btn-primary">Browse</a>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 30px;">
+            <div class="card-header">Recent Handouts</div>
+            <div id="recentHandouts">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        // Check authentication
+        checkAuth('student').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            try {
+                // Load purchase count
+                const purchasesResult = await apiCall('student/purchases.php');
+                const purchases = purchasesResult.data || purchasesResult || [];
+                document.getElementById('purchaseCount').textContent = 
+                    purchases.length + ' handouts purchased';
+
+                // Load handout count
+                const handoutsResult = await apiCall('handouts/list.php');
+                const handouts = handoutsResult.data || handoutsResult || [];
+                document.getElementById('handoutCount').textContent = 
+                    handouts.length + ' handouts available';
+
+                // Load recent handouts
+                displayRecentHandouts(handouts.slice(0, 5));
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                // Show default values on error
+                document.getElementById('purchaseCount').textContent = '0 handouts purchased';
+                document.getElementById('handoutCount').textContent = '0 handouts available';
+            }
+        }
+
+        function displayRecentHandouts(handouts) {
+            const container = document.getElementById('recentHandouts');
+            if (handouts.length === 0) {
+                container.innerHTML = '<p>No handouts available</p>';
+                return;
+            }
+
+            container.innerHTML = handouts.map(handout => `
+                <div style="padding: 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3>${handout.title}</h3>
+                        <p>${handout.courseCode} - ${handout.lecturerName}</p>
+                        <span class="price">${formatCurrency(handout.price)}</span>
+                    </div>
+                    <a href="preview.html?id=${handout.id}" class="btn btn-primary">View Details</a>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,79 @@
+================================================================================
+  🎯 SUPER SIMPLE - WHERE TO TYPE COMMANDS
+================================================================================
+
+YOU DON'T NEED TO OPEN ANY FILES!
+Just follow these steps:
+
+================================================================================
+STEP 1: Open Terminal/Command Prompt
+================================================================================
+
+WINDOWS:
+  1. Press Windows Key + R
+  2. Type: cmd
+  3. Press Enter
+  4. A black window opens - THIS IS WHERE YOU TYPE!
+
+OR:
+  1. Right-click on your project folder
+  2. Click "Open in Terminal" or "Open PowerShell here"
+
+MAC:
+  1. Press Cmd + Space
+  2. Type: Terminal
+  3. Press Enter
+
+================================================================================
+STEP 2: Navigate to Your Project Folder
+================================================================================
+
+In the terminal, type this EXACT command:
+
+  cd "C:\Users\User\Desktop\Handout Project"
+
+Then press Enter.
+
+(If your project is in a different location, change the path)
+
+================================================================================
+STEP 3: Start the Test Server
+================================================================================
+
+Type this EXACT command:
+
+  node test/mock-api-server.js
+
+Then press Enter.
+
+You should see:
+  ✅ Server: http://localhost:8080
+
+================================================================================
+STEP 4: Open Browser
+================================================================================
+
+Open your web browser (Chrome, Firefox, Edge, etc.)
+
+Type in the address bar:
+
+  http://localhost:8080
+
+Press Enter.
+
+================================================================================
+THAT'S IT! Now you can test everything!
+================================================================================
+
+✅ You DON'T need to open common.js
+✅ You DON'T need to edit any files
+✅ You DON'T need to write code
+✅ Just run the command and open the browser!
+
+================================================================================
+
+
+
+
+
+

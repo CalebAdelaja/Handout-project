@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download Handout - Student</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">Handout Management System</div>
+            <input type="checkbox" id="menu">
+            <label for="menu">
+                <span class="menu-icon"></span>
+            </label>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="browse.html">Browse Handouts</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="#" onclick="logout()">Logout</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="card" style="max-width: 600px; margin: 50px auto; text-align: center;">
+            <div id="downloadContent">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../assets/js/common.js"></script>
+    <script>
+        let handoutId = new URLSearchParams(window.location.search).get('id');
+
+        checkAuth('student').then(isAuthenticated => {
+            if (!isAuthenticated) return;
+            initiateDownload();
+        });
+
+        async function initiateDownload() {
+            if (!handoutId) {
+                document.getElementById('downloadContent').innerHTML = `
+                    <p class="alert alert-error">No handout ID provided.</p>
+                    <a href="browse.html" class="btn btn-primary">Browse Handouts</a>
+                `;
+                return;
+            }
+
+            try {
+                // Verify purchase
+                const purchasesResult = await apiCall('student/purchases.php');
+                let purchases = purchasesResult.data || purchasesResult || [];
+                
+                if (!Array.isArray(purchases)) {
+                    purchases = [];
+                }
+                
+                const purchase = purchases.find(p => p.handoutId === handoutId);
+
+                if (!purchase) {
+                    document.getElementById('downloadContent').innerHTML = `
+                        <p class="alert alert-error">You haven't purchased this handout.</p>
+                        <a href="preview.html?id=${handoutId}" class="btn btn-primary">View Handout</a>
+                    `;
+                    return;
+                }
+
+                // Get download link
+                const result = await apiCall(`handouts/download.php?id=${handoutId}`);
+                const downloadData = result.data || result || {};
+                
+                const downloadUrl = downloadData.downloadUrl || downloadData.fileUrl || '/mock-file.pdf';
+                const fileName = downloadData.fileName || 'handout.pdf';
+                
+                if (downloadUrl) {
+                    document.getElementById('downloadContent').innerHTML = `
+                        <h2>Download Ready</h2>
+                        <p>Your handout is ready to download.</p>
+                        <p><strong>File:</strong> ${fileName}</p>
+                        <a href="${downloadUrl}" class="btn btn-success" download="${fileName}" style="margin-top: 20px;">Download Now</a>
+                        <p style="margin-top: 20px;">
+                            <a href="purchases.html">Back to My Purchases</a>
+                        </p>
+                    `;
+                    
+                    // Auto-download after 2 seconds
+                    setTimeout(() => {
+                        const link = document.createElement('a');
+                        link.href = downloadUrl;
+                        link.download = fileName;
+                        link.click();
+                    }, 2000);
+                } else {
+                    document.getElementById('downloadContent').innerHTML = `
+                        <p class="alert alert-error">Error generating download link. Please try again.</p>
+                        <a href="purchases.html" class="btn btn-primary">Back to My Purchases</a>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error downloading:', error);
+                document.getElementById('downloadContent').innerHTML = `
+                    <p class="alert alert-error">An error occurred. Please try again.</p>
+                    <a href="purchases.html" class="btn btn-primary">Back to My Purchases</a>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
+
